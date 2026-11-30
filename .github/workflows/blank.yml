@@ -1,0 +1,52 @@
+name: Build OMEGA IPTV Android APK
+
+on:
+  push:
+    branches: [ "kurumsal", "main", "master" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-native-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: ZIP Arşivini Otomatik Çıkar
+        run: |
+          ZIP_FILE=$(ls *.zip 2>/dev/null | head -n 1)
+          if [ -n "$ZIP_FILE" ]; then
+            unzip -o "$ZIP_FILE" -d temp_unzip/
+            INNER_DIR=$(find temp_unzip -mindepth 1 -maxdepth 1 -type d | head -n 1)
+            if [ -n "$INNER_DIR" ]; then
+              cp -rf "$INNER_DIR"/* .
+            else
+              cp -rf temp_unzip/* .
+            fi
+            rm -rf temp_unzip "$ZIP_FILE"
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add .
+            if ! git diff --staged --quiet; then
+              git commit -m "chore: ZIP çıkarıldı"
+              git push
+            fi
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v3
+
+      - name: Android APK Derle
+        run: gradle assembleDebug --no-daemon
+
+      - name: APK İndirme Paketi Oluştur
+        uses: actions/upload-artifact@v4
+        with:
+          name: OMEGA-IPTV-STREAM-PLAYER-APK
+          path: app/build/outputs/apk/debug/app-debug.apk

@@ -1,137 +1,214 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#060D17">
+    android:background="#000000">
 
-    <!-- Gerçek Native ExoPlayer Yayın Ekranı -->
+    <!-- Native ExoPlayer yayın ekranı -->
     <androidx.media3.ui.PlayerView
         android:id="@+id/playerView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:focusable="false"
         android:keepScreenOn="true" />
 
-    <!-- Küçük Pencere (PiP) Üzerinde Kırmızı 'X' Kapatma ve Büyütme Butonları -->
-    <LinearLayout
-        android:id="@+id/pipActionBar"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="top|end"
-        android:layout_margin="10dp"
-        android:orientation="horizontal"
-        android:visibility="gone">
-
-        <Button
-            android:id="@+id/btnPipExpand"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:background="@drawable/bg_pill_btn"
-            android:text="⛶"
-            android:textColor="#FFFFFF" />
-
-        <Button
-            android:id="@+id/btnPipClose"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:layout_marginStart="8dp"
-            android:backgroundTint="#DC2626"
-            android:text="✕"
-            android:textColor="#FFFFFF"
-            android:textStyle="bold" />
-    </LinearLayout>
-
-    <!-- Üst Bilgi ve Hızlı İşlem Çubuğu -->
+    <!-- Üst bilgi: "Kanal Live" + saat -->
     <LinearLayout
         android:id="@+id/topHudBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="top"
+        android:background="@drawable/bg_top_fade"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="28dp"
+        android:paddingStart="32dp"
         android:paddingTop="18dp"
-        android:paddingEnd="28dp">
-
-        <ImageView
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:src="@mipmap/ic_launcher" />
+        android:paddingEnd="32dp"
+        android:paddingBottom="28dp">
 
         <TextView
             android:id="@+id/tvActiveChannelTop"
-            android:layout_width="0dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
-            android:layout_weight="1"
-            android:text="TRT 1 HD Live"
+            android:ellipsize="end"
+            android:maxWidth="520dp"
+            android:singleLine="true"
+            android:text="OMEGA"
             android:textColor="#FFFFFF"
-            android:textSize="17sp"
+            android:textSize="19sp"
             android:textStyle="bold" />
 
-        <Button
-            android:id="@+id/btnAddSource"
-            android:layout_width="wrap_content"
-            android:layout_height="38dp"
-            android:background="@drawable/bg_pill_btn"
-            android:paddingStart="14dp"
-            android:paddingEnd="14dp"
-            android:text="+ M3U / Xtream / JSON"
-            android:textColor="#FFFFFF"
-            android:textSize="12sp" />
-
-        <Button
-            android:id="@+id/btnQrSync"
-            android:layout_width="wrap_content"
-            android:layout_height="38dp"
-            android:layout_marginStart="8dp"
-            android:background="@drawable/bg_pill_btn"
-            android:paddingStart="14dp"
-            android:paddingEnd="14dp"
-            android:text="📱 TV ↔ Mobil"
-            android:textColor="#FFFFFF"
-            android:textSize="12sp" />
+        <TextView
+            android:id="@+id/tvLiveTag"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:text="Live"
+            android:textColor="#D9FFFFFF"
+            android:textSize="19sp" />
 
         <TextView
             android:id="@+id/tvClock"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="14dp"
             android:text="20:37"
             android:textColor="#FFFFFF"
-            android:textSize="17sp" />
+            android:textSize="19sp" />
     </LinearLayout>
 
-    <!-- Alt Apple TV (tvOS) Kontrol ve Kanal Geçiş Paneli -->
+    <!-- Alt tvOS paneli -->
     <LinearLayout
         android:id="@+id/bottomTvOsHud"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
         android:background="@drawable/bg_glass_panel"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:paddingTop="36dp"
+        android:paddingBottom="14dp">
 
+        <!-- Kanal kartı şeridi -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvChannels"
             android:layout_width="match_parent"
-            android:layout_height="88dp"
-            android:clipToPadding="false" />
+            android:layout_height="128dp"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:paddingStart="40dp"
+            android:paddingTop="10dp"
+            android:paddingEnd="40dp" />
 
-        <TextView
-            android:id="@+id/tvProgramTitle"
+        <!-- Bilgi satırı: ses | geri | program | ileri | rozetler -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:gravity="center"
-            android:text="Canlı: Ana Haber Bülteni (20:00 - 21:00)"
-            android:textColor="#FFFFFF"
-            android:textSize="16sp"
-            android:textStyle="bold" />
+            android:layout_marginTop="2dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="36dp"
+            android:paddingEnd="36dp">
 
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center_vertical|start"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/btnMuteToggle"
+                    style="@style/OmegaPill"
+                    android:drawableStart="@drawable/ic_volume"
+                    android:text="Sesi Kapat" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/btnSkipBack"
+                style="@style/OmegaIconText"
+                android:drawableTop="@drawable/ic_rewind"
+                android:text="30sn Geri" />
+
+            <LinearLayout
+                android:layout_width="360dp"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp">
+
+                <TextView
+                    android:id="@+id/tvProgramTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:singleLine="true"
+                    android:text=""
+                    android:textColor="#FFFFFF"
+                    android:textSize="19sp" />
+
+                <TextView
+                    android:id="@+id/tvProgramSub"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:singleLine="true"
+                    android:text=""
+                    android:textColor="#A6FFFFFF"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/btnSkipFwd"
+                style="@style/OmegaIconText"
+                android:drawableTop="@drawable/ic_forward"
+                android:text="30sn İleri" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center_vertical|end"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tvQualityBadge"
+                    style="@style/OmegaBadge"
+                    android:background="@drawable/bg_badge_gold"
+                    android:text="HD"
+                    android:textColor="#FACC15"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/tvAudioBadge"
+                    style="@style/OmegaBadge"
+                    android:layout_marginStart="10dp"
+                    android:text="2.0"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- İlerleme çubuğu + saat -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="48dp"
+            android:paddingEnd="40dp">
+
+            <ProgressBar
+                android:id="@+id/pbPosition"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="0dp"
+                android:layout_height="4dp"
+                android:layout_weight="1"
+                android:max="1000"
+                android:progress="1000"
+                android:progressDrawable="@drawable/bg_progress" />
+
+            <TextView
+                android:id="@+id/tvPosition"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:text="CANLI"
+                android:textColor="#D9FFFFFF"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <!-- İşlem düğmeleri + pencere modu / kalite -->
         <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="12dp"
+            android:clipToPadding="false"
+            android:paddingStart="36dp"
+            android:paddingEnd="36dp"
             android:scrollbars="none">
 
             <LinearLayout
@@ -140,159 +217,138 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <Button
-                    android:id="@+id/btnSkipBack"
-                    android:layout_width="wrap_content"
-                    android:layout_height="38dp"
-                    android:background="@drawable/bg_pill_btn"
-                    android:paddingStart="14dp"
-                    android:paddingEnd="14dp"
-                    android:text="⏪ 30sn Geri"
-                    android:textColor="#FFFFFF"
-                    android:textSize="12sp" />
-
-                <Button
-                    android:id="@+id/btnSkipFwd"
-                    android:layout_width="wrap_content"
-                    android:layout_height="38dp"
-                    android:layout_marginStart="8dp"
-                    android:background="@drawable/bg_pill_btn"
-                    android:paddingStart="14dp"
-                    android:paddingEnd="14dp"
-                    android:text="30sn İleri ⏩"
-                    android:textColor="#FFFFFF"
-                    android:textSize="12sp" />
-
-                <Button
-                    android:id="@+id/btnMuteToggle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="38dp"
-                    android:layout_marginStart="8dp"
-                    android:background="@drawable/bg_pill_btn"
-                    android:paddingStart="14dp"
-                    android:paddingEnd="14dp"
-                    android:text="🔊 Sesi Kapat"
-                    android:textColor="#FFFFFF"
-                    android:textSize="12sp" />
-
-                <Button
-                    android:id="@+id/btnQualityCycle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="38dp"
-                    android:layout_marginStart="8dp"
-                    android:background="@drawable/bg_pill_btn"
-                    android:paddingStart="14dp"
-                    android:paddingEnd="14dp"
-                    android:text="4K HDR"
-                    android:textColor="#FACC15"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-
-                <Button
+                <TextView
                     android:id="@+id/btnFav"
-                    android:layout_width="wrap_content"
-                    android:layout_height="38dp"
-                    android:layout_marginStart="8dp"
-                    android:background="@drawable/bg_pill_btn"
-                    android:paddingStart="14dp"
-                    android:paddingEnd="14dp"
-                    android:text="♡ Favori Ekle"
-                    android:textColor="#FFFFFF"
-                    android:textSize="12sp" />
+                    style="@style/OmegaPill"
+                    android:drawableStart="@drawable/ic_fav"
+                    android:text="Favori Ekle" />
 
-                <Button
+                <TextView
                     android:id="@+id/btnRecordNow"
-                    android:layout_width="wrap_content"
-                    android:layout_height="38dp"
-                    android:layout_marginStart="8dp"
-                    android:background="@drawable/bg_pill_btn"
-                    android:paddingStart="14dp"
-                    android:paddingEnd="14dp"
-                    android:text="⏺ Kayıt Başlat"
-                    android:textColor="#FFFFFF"
-                    android:textSize="12sp" />
+                    style="@style/OmegaPill"
+                    android:layout_marginStart="10dp"
+                    android:drawableStart="@drawable/ic_record"
+                    android:text="Kayıt Başlat" />
 
-                <Button
+                <TextView
                     android:id="@+id/btnScheduleRec"
-                    android:layout_width="wrap_content"
-                    android:layout_height="38dp"
-                    android:layout_marginStart="8dp"
-                    android:background="@drawable/bg_pill_btn"
-                    android:paddingStart="14dp"
-                    android:paddingEnd="14dp"
-                    android:text="⏱ Zamanlı Kayıt"
-                    android:textColor="#FFFFFF"
-                    android:textSize="12sp" />
+                    style="@style/OmegaPill"
+                    android:layout_marginStart="10dp"
+                    android:drawableStart="@drawable/ic_timer"
+                    android:text="Zamanlı Kayıt" />
 
-                <Button
-                    android:id="@+id/btnPipMode"
-                    android:layout_width="wrap_content"
-                    android:layout_height="38dp"
-                    android:layout_marginStart="8dp"
-                    android:background="@drawable/bg_pill_btn"
-                    android:paddingStart="14dp"
-                    android:paddingEnd="14dp"
-                    android:text="🗗 Küçük Pencere"
-                    android:textColor="#FFFFFF"
-                    android:textSize="12sp" />
-
-                <Button
+                <TextView
                     android:id="@+id/btnBackupAll"
+                    style="@style/OmegaPill"
+                    android:layout_marginStart="10dp"
+                    android:drawableStart="@drawable/ic_bookmark"
+                    android:text="Yedekle" />
+
+                <TextView
                     android:layout_width="wrap_content"
-                    android:layout_height="38dp"
-                    android:layout_marginStart="8dp"
-                    android:background="@drawable/bg_pill_btn"
-                    android:paddingStart="14dp"
-                    android:paddingEnd="14dp"
-                    android:text="💾 Yedekle"
-                    android:textColor="#FFFFFF"
-                    android:textSize="12sp" />
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="22dp"
+                    android:text="Pencere Modu"
+                    android:textColor="#D9FFFFFF"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/btnPipMode"
+                    style="@style/OmegaPill"
+                    android:layout_marginStart="10dp"
+                    android:drawableStart="@drawable/ic_pip"
+                    android:text="Küçük Pencere" />
+
+                <TextView
+                    android:id="@+id/btnFullscreen"
+                    style="@style/OmegaPill"
+                    android:layout_marginStart="10dp"
+                    android:drawableStart="@drawable/ic_fullscreen"
+                    android:text="Tam Ekran" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="22dp"
+                    android:text="Kalite"
+                    android:textColor="#D9FFFFFF"
+                    android:textSize="14sp" />
+
+                <LinearLayout
+                    android:id="@+id/qualityChips"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal" />
             </LinearLayout>
         </HorizontalScrollView>
 
-        <!-- Alt Sekme Çubuğu -->
-        <LinearLayout
-            android:layout_width="match_parent"
+        <!-- Alt sekme çubuğu -->
+        <HorizontalScrollView
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:gravity="center"
-            android:orientation="horizontal">
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="14dp"
+            android:scrollbars="none">
 
-            <Button
-                android:id="@+id/tabLive"
+            <LinearLayout
                 android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:background="@drawable/bg_pill_btn"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
-                android:text="Canlı TV"
-                android:textColor="#FFFFFF"
-                android:textSize="12sp" />
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_tabbar"
+                android:orientation="horizontal"
+                android:padding="6dp">
 
-            <Button
-                android:id="@+id/tabRecordings"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:layout_marginStart="8dp"
-                android:background="@drawable/bg_pill_btn"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
-                android:text="Kayıtlarım"
-                android:textColor="#FFFFFF"
-                android:textSize="12sp" />
+                <TextView
+                    android:id="@+id/tabLive"
+                    style="@style/OmegaTab"
+                    android:drawableStart="@drawable/ic_tv"
+                    android:text="Canlı TV" />
 
-            <Button
-                android:id="@+id/tabSettings"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:layout_marginStart="8dp"
-                android:background="@drawable/bg_pill_btn"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
-                android:text="Ayarlar"
-                android:textColor="#FFFFFF"
-                android:textSize="12sp" />
-        </LinearLayout>
+                <TextView
+                    android:id="@+id/tabGuide"
+                    style="@style/OmegaTab"
+                    android:layout_marginStart="6dp"
+                    android:drawableStart="@drawable/ic_grid"
+                    android:text="Rehber" />
+
+                <TextView
+                    android:id="@+id/tabRecordings"
+                    style="@style/OmegaTab"
+                    android:layout_marginStart="6dp"
+                    android:drawableStart="@drawable/ic_library"
+                    android:text="Kayıtlarım" />
+
+                <TextView
+                    android:id="@+id/tabAddSource"
+                    style="@style/OmegaTab"
+                    android:layout_marginStart="6dp"
+                    android:drawableStart="@drawable/ic_add"
+                    android:text="Kaynak Ekle" />
+
+                <TextView
+                    android:id="@+id/tabMobile"
+                    style="@style/OmegaTab"
+                    android:layout_marginStart="6dp"
+                    android:drawableStart="@drawable/ic_phone"
+                    android:text="Mobil Eşleştirme" />
+
+                <TextView
+                    android:id="@+id/tabSettings"
+                    style="@style/OmegaTab"
+                    android:layout_marginStart="6dp"
+                    android:drawableStart="@drawable/ic_settings"
+                    android:text="Ayarlar" />
+            </LinearLayout>
+        </HorizontalScrollView>
     </LinearLayout>
+
+    <!-- Tam ekran paneller (Kaynak Ekle, Kayıtlarım, Ayarlar, Mobil Eşleştirme, Rehber) -->
+    <FrameLayout
+        android:id="@+id/overlayContainer"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#D9050A10"
+        android:clickable="true"
+        android:focusable="false"
+        android:visibility="gone" />
 
 </FrameLayout>

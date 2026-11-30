@@ -32,13 +32,16 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Gradle 8.7 Kur
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.7"
-
       - name: Android APK Derle
-        run: gradle assembleDebug --no-daemon
+        run: |
+          export ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk}
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null 2>&1 || true
+          if [ -f "./gradlew" ]; then
+            chmod +x ./gradlew
+            ./gradlew assembleDebug --stacktrace --no-daemon
+          else
+            gradle assembleDebug --stacktrace --no-daemon
+          fi
 
       - name: APK Dosyasını İndirilebilir Yap
         uses: actions/upload-artifact@v4

@@ -154,11 +154,11 @@ class MainActivity : AppCompatActivity() {
             showQrSyncDialog()
         }
 
-        findViewById<Button>(R.id.btnRecordings).setOnClickListener {
+        findViewById<Button>(R.id.tabRecordings).setOnClickListener {
             showRecordingsDialog()
         }
 
-        findViewById<Button>(R.id.btnSettings).setOnClickListener {
+        findViewById<Button>(R.id.tabSettings).setOnClickListener {
             showSettingsDialog()
         }
 

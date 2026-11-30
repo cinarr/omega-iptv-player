@@ -7,7 +7,7 @@ data class ChannelItem(
     val name: String,
     val badge: String,
     val program: String,
-    val quality: String,
+    var quality: String,
     val url: String,
     var isFavorite: Boolean = false
 )

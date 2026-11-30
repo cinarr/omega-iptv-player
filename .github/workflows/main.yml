@@ -1,1 +1,63 @@
+name: Build & Release Android APK
 
+on:
+  push:
+    branches:
+      - kurumsal
+      - main
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Build Debug & Release APKs
+        run: gradle assembleDebug assembleRelease --stacktrace
+
+      - name: Rename APKs for distribution
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk dist/OMEGA-IPTV-Player-release.apk
+          cp app/build/outputs/apk/debug/app-debug.apk dist/OMEGA-IPTV-Player-debug.apk
+          ls -lh dist/
+
+      - name: Upload APK Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: omega-iptv-player-apk
+          path: dist/*.apk
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0-native
+          name: "OMEGA IPTV Stream Player v1.0.0-NATIVE"
+          body: |
+            Otomatik GitHub Actions derlemesi ile oluşturulan Android / Android TV APK dosyaları:
+            - `OMEGA-IPTV-Player-release.apk` (Kurulabilir imzalı sürüm)
+            - `OMEGA-IPTV-Player-debug.apk` (Debug sürüm)
+          files: |
+            dist/OMEGA-IPTV-Player-release.apk
+            dist/OMEGA-IPTV-Player-debug.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

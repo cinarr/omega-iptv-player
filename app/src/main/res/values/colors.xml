@@ -1,0 +1,8 @@
+<resources>
+    <color name="omega_bg">#060D17</color>
+    <color name="omega_glass">#22181E26</color>
+    <color name="omega_accent">#4CC9F0</color>
+    <color name="omega_white">#FFFFFF</color>
+    <color name="omega_gold">#FACC15</color>
+    <color name="omega_red">#EF4444</color>
+</resources>

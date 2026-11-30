@@ -1,0 +1,11 @@
+<resources>
+    <style name="Theme.OmegaTvOS" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/omega_bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+    <style name="Theme.OmegaTvOS.Splash" parent="Theme.OmegaTvOS">
+        <item name="android:windowFullscreen">true</item>
+    </style>
+</resources>

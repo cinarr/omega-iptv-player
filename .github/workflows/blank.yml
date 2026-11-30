@@ -32,19 +32,13 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Android SDK Kur
-        uses: android-actions/setup-android@v3
-
-      - name: SDK Lisanslarını Onayla
-        run: yes | sdkmanager --licenses > /dev/null 2>&1 || true
-
       - name: Gradle 8.7 Kur
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.7"
 
       - name: Android APK Derle
-        run: gradle assembleDebug --stacktrace --no-daemon
+        run: gradle assembleDebug --no-daemon
 
       - name: APK Dosyasını İndirilebilir Yap
         uses: actions/upload-artifact@v4

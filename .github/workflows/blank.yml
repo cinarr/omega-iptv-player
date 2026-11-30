@@ -5,47 +5,48 @@ on:
     branches: [ "kurumsal", "main", "master" ]
   workflow_dispatch:
 
-permissions:
-  contents: write
-
 jobs:
   build-native-apk:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Depoyu İndir
+        uses: actions/checkout@v4
 
-      - name: ZIP Arşivini Otomatik Çıkar
+      - name: ZIP Arşivini Çıkar
         run: |
           ZIP_FILE=$(ls *.zip 2>/dev/null | head -n 1)
           if [ -n "$ZIP_FILE" ]; then
             unzip -o "$ZIP_FILE" -d temp_unzip/
             INNER_DIR=$(find temp_unzip -mindepth 1 -maxdepth 1 -type d | head -n 1)
             if [ -n "$INNER_DIR" ]; then
-              cp -rf "$INNER_DIR"/* .
+              cp -rf "$INNER_DIR"/. .
             else
-              cp -rf temp_unzip/* .
+              cp -rf temp_unzip/. .
             fi
             rm -rf temp_unzip "$ZIP_FILE"
-            git config user.name "github-actions[bot]"
-            git config user.email "github-actions[bot]@users.noreply.github.com"
-            git add .
-            if ! git diff --staged --quiet; then
-              git commit -m "chore: ZIP çıkarıldı"
-              git push
-            fi
           fi
 
-      - uses: actions/setup-java@v4
+      - name: JDK 17 Kur
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
 
-      - uses: gradle/actions/setup-gradle@v3
+      - name: Android SDK Kur
+        uses: android-actions/setup-android@v3
+
+      - name: SDK Lisanslarını Onayla
+        run: yes | sdkmanager --licenses > /dev/null 2>&1 || true
+
+      - name: Gradle 8.7 Kur
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
 
       - name: Android APK Derle
-        run: gradle assembleDebug --no-daemon
+        run: gradle assembleDebug --stacktrace --no-daemon
 
-      - name: APK İndirme Paketi Oluştur
+      - name: APK Dosyasını İndirilebilir Yap
         uses: actions/upload-artifact@v4
         with:
           name: OMEGA-IPTV-STREAM-PLAYER-APK

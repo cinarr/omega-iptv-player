@@ -8,6 +8,7 @@ import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
@@ -68,6 +69,8 @@ object UiKit {
         textSize = 15f
         setPadding(ctx.dp(14), ctx.dp(10), ctx.dp(14), ctx.dp(10))
         backgroundTintList = null
+        // Yatay telefonda klavye tüm ekranı kaplayıp paneli gizlemesin
+        imeOptions = EditorInfo.IME_FLAG_NO_EXTRACT_UI or EditorInfo.IME_FLAG_NO_FULLSCREEN
     }
 
     fun vbox(ctx: Context, padding: Int = 0) = LinearLayout(ctx).apply {
@@ -94,8 +97,9 @@ object UiKit {
     fun panel(ctx: Context, widthDp: Int, heightDp: Int = 0): LinearLayout = vbox(ctx, ctx.dp(28)).apply {
         setBackgroundResource(R.drawable.bg_overlay_panel)
         layoutParams = FrameLayout.LayoutParams(
-            ctx.dp(widthDp),
-            if (heightDp > 0) ctx.dp(heightDp) else ViewGroup.LayoutParams.WRAP_CONTENT,
+            // Telefon ekranından büyükse ekrana sığacak kadar küçült
+            minOf(ctx.dp(widthDp), ctx.resources.displayMetrics.widthPixels - ctx.dp(16)),
+            if (heightDp > 0) minOf(ctx.dp(heightDp), ctx.resources.displayMetrics.heightPixels - ctx.dp(16)) else ViewGroup.LayoutParams.WRAP_CONTENT,
             Gravity.CENTER
         )
     }

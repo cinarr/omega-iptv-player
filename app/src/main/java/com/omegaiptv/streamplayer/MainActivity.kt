@@ -114,6 +114,23 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Arayüz TV için tasarlandı (yatayda ~540dp yükseklik). Telefonda yükseklik ~390-410dp olduğundan
+     * kartlar/yazılar ekranı kaplıyordu; küçük ekranlarda yoğunluğu düşürüp TV oranıyla aynı görünümü veriyoruz.
+     */
+    override fun attachBaseContext(newBase: android.content.Context) {
+        val cfg = Configuration(newBase.resources.configuration)
+        val sw = cfg.smallestScreenWidthDp
+        if (sw in 1 until DESIGN_HEIGHT_DP) {
+            val k = DESIGN_HEIGHT_DP.toFloat() / sw
+            cfg.densityDpi = (newBase.resources.displayMetrics.densityDpi / k).toInt()
+            cfg.screenWidthDp = (cfg.screenWidthDp * k).toInt()
+            cfg.screenHeightDp = (cfg.screenHeightDp * k).toInt()
+            cfg.smallestScreenWidthDp = DESIGN_HEIGHT_DP
+            super.attachBaseContext(newBase.createConfigurationContext(cfg))
+        } else super.attachBaseContext(newBase)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
@@ -580,7 +597,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        if (tab == 0 || tab == 2) {
+        if (tab == 2) {
             val drop = TextView(this).apply {
                 text = "Dosya Seç (.m3u, .m3u8, .json, .txt)"
                 setTextColor(Color.parseColor("#D9FFFFFF"))
@@ -593,12 +610,12 @@ class MainActivity : AppCompatActivity() {
                 isFocusable = true; isClickable = true
                 setOnClickListener { pickPlaylist.launch(arrayOf("*/*")) }
             }
-            panel.add(drop, topDp = 16, heightDp = if (tab == 2) 120 else 54)
+            panel.add(drop, topDp = 16, heightDp = 120)
         }
 
         // Klavyedeki "Bitti/Git" tuşu da kaydeder (düğme klavyenin altında kalsa bile)
         lastInput?.apply {
-            imeOptions = EditorInfo.IME_ACTION_DONE
+            imeOptions = imeOptions or EditorInfo.IME_ACTION_DONE
             setOnEditorActionListener { _, id, ev ->
                 val enter = ev?.keyCode == KeyEvent.KEYCODE_ENTER && ev.action == KeyEvent.ACTION_DOWN
                 if (id == EditorInfo.IME_ACTION_DONE || id == EditorInfo.IME_ACTION_GO || enter) { hideKeyboard(this); onSave(); true } else false
@@ -1095,5 +1112,6 @@ class MainActivity : AppCompatActivity() {
     companion object {
         const val GROUP_ALL = "Tüm Kanallar"
         const val GROUP_FAV = "Favoriler"
+        private const val DESIGN_HEIGHT_DP = 540
     }
 }

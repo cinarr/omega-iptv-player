@@ -9,7 +9,7 @@ android {
 
     defaultConfig {
         applicationId = "com.omegaiptv.streamplayer"
-        minSdk = 24
+        minSdk = 21 // Eski Android TV box’lar (Android 5–6) için
         targetSdk = 34
         versionCode = 1
         versionName = "1.0.0-NATIVE"

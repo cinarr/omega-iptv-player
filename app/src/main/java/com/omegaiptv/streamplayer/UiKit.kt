@@ -15,6 +15,7 @@ import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
+import androidx.core.widget.TextViewCompat
 
 /** Panelleri koddan kurmak için küçük yardımcılar (forumdaki tvOS görünümüyle uyumlu). */
 object UiKit {
@@ -26,7 +27,8 @@ object UiKit {
             this.text = text
             setBackgroundResource(R.drawable.bg_pill_btn)
             setTextColor(ContextCompat.getColorStateList(ctx, R.color.pill_text))
-            compoundDrawableTintList = ContextCompat.getColorStateList(ctx, R.color.pill_text)
+            // API 23 altı (eski TV box) için uyumlu ikon renklendirme
+            TextViewCompat.setCompoundDrawableTintList(this, ContextCompat.getColorStateList(ctx, R.color.pill_text))
             if (icon != 0) setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0)
             compoundDrawablePadding = ctx.dp(8)
             gravity = Gravity.CENTER

@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "com.omegaiptv.streamplayer"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "com.omegaiptv.streamplayer"
@@ -45,10 +45,12 @@ dependencies {
     implementation("androidx.leanback:leanback:1.0.0")
 
     // Gerçek Native HLS / DASH / RTSP / IPTV Yayın Motoru (AndroidX Media3 ExoPlayer)
-    implementation("androidx.media3:media3-exoplayer:1.4.1")
-    implementation("androidx.media3:media3-exoplayer-hls:1.4.1")
-    implementation("androidx.media3:media3-exoplayer-dash:1.4.1")
-    implementation("androidx.media3:media3-ui:1.4.1")
+    implementation("androidx.media3:media3-exoplayer:1.5.0")
+    implementation("androidx.media3:media3-exoplayer-hls:1.5.0")
+    implementation("androidx.media3:media3-exoplayer-dash:1.5.0")
+    implementation("androidx.media3:media3-ui:1.5.0")
+    // FFmpeg ses çözücü: AC3/E-AC3/DTS/TrueHD gibi film seslerini cihaz desteklemese de çözer (Media3 sürümüyle aynı olmalı)
+    implementation("org.jellyfin.media3:media3-ffmpeg-decoder:1.5.0+1")
 
     // Gerçek QR Kod Üretici (ZXing)
     implementation("com.google.zxing:core:3.5.3")

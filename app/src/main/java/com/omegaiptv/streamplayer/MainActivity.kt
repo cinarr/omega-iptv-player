@@ -19,6 +19,8 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.widget.*
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
@@ -33,7 +35,10 @@ import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.extractor.DefaultExtractorsFactory
+import androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
@@ -82,6 +87,7 @@ class MainActivity : AppCompatActivity() {
     private var hudVisible = true
     private var qualityHeights: List<Int> = emptyList()
     private var selectedHeight = 0 // 0 = Otomatik
+    private var triedHls = false
     private val scheduled = mutableListOf<Scheduled>()
     private var sourceNameInput: EditText? = null
 
@@ -130,14 +136,19 @@ class MainActivity : AppCompatActivity() {
         tabs = listOf(R.id.tabLive, R.id.tabGuide, R.id.tabRecordings, R.id.tabAddSource, R.id.tabMobile, R.id.tabSettings)
             .map { findViewById(it) }
 
-        player = ExoPlayer.Builder(this).build()
+        // Cihazın donanımı çözemediği sesleri (AC3/DTS vb.) FFmpeg çözer; donanım çözücü açılamazsa yedeğine geçilir
+        val renderers = DefaultRenderersFactory(this)
+            .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
+            .setEnableDecoderFallback(true)
+        player = ExoPlayer.Builder(this, renderers).build()
         playerView.player = player
         playerView.useController = false // Kendi tvOS paneli kullanılıyor
         playerView.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
         player.addListener(playerListener)
 
         rvChannels.layoutManager = LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
-        adapter = ChannelAdapter(onSelect = { playChannel(it) }, onFocus = { scheduleHideHud() })
+        // Kanala/filme tıklanınca tüm menü ve düğmeler gizlenir, yalnızca yayın kalır
+        adapter = ChannelAdapter(onSelect = { playChannel(it); hideHud() }, onFocus = { scheduleHideHud() })
         rvChannels.adapter = adapter
         rvChannels.itemAnimator = null
 
@@ -242,8 +253,9 @@ class MainActivity : AppCompatActivity() {
         tvSub.text = sub
     }
 
-    private fun playChannel(ch: ChannelItem, remember: Boolean = true) {
+    private fun playChannel(ch: ChannelItem, remember: Boolean = true, forceHls: Boolean = false) {
         active = ch
+        triedHls = forceHls
         setTitleTexts(ch.name, "Canlı: ${ch.name}", listOf(ch.group, "Bağlanıyor…").filter { it.isNotEmpty() }.joinToString("  •  "))
         updateFavButton()
         tvQuality.visibility = View.GONE
@@ -261,10 +273,15 @@ class MainActivity : AppCompatActivity() {
         val builder = MediaItem.Builder().setUri(Uri.parse(ch.url))
         val lower = ch.url.lowercase()
         when {
-            lower.contains(".m3u8") || lower.contains("type=m3u8") -> builder.setMimeType(MimeTypes.APPLICATION_M3U8)
+            forceHls || lower.contains(".m3u8") || lower.contains("type=m3u8") || lower.contains("output=m3u8") ->
+                builder.setMimeType(MimeTypes.APPLICATION_M3U8)
             lower.contains(".mpd") -> builder.setMimeType(MimeTypes.APPLICATION_MPD)
         }
-        val source = DefaultMediaSourceFactory(DefaultDataSource.Factory(this, http)).createMediaSource(builder.build())
+        // IPTV TS yayınlarında anahtar kare/erişim birimi tespiti ve uzantısız/bozuk başlıklı dosyalarda ileri sarma
+        val extractors = DefaultExtractorsFactory()
+            .setTsExtractorFlags(DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES or DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS)
+            .setConstantBitrateSeekingEnabled(true)
+        val source = DefaultMediaSourceFactory(DefaultDataSource.Factory(this, http), extractors).createMediaSource(builder.build())
 
         qualityHeights = emptyList()
         applyQuality(repo.maxQuality)
@@ -345,7 +362,15 @@ class MainActivity : AppCompatActivity() {
             if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
                 player.seekToDefaultPosition(); player.prepare(); return
             }
+            // Uzantısı olmayan HLS adresleri (ör. .../index?token=) düz dosya sanılıp "biçim desteklenmiyor" verir: bir kez HLS olarak dene
+            val ch = active
+            if (ch != null && !triedHls && error.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED) {
+                playChannel(ch, remember = false, forceHls = true); return
+            }
             val reason = when (error.errorCode) {
+                PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
+                PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED,
+                PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES -> "Cihaz bu görüntü biçimini çözemiyor (ör. HEVC/4K)"
                 PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS -> "Sunucu yayını reddetti (HTTP hatası)"
                 PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
                 PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT -> "Bağlantı kurulamadı"
@@ -452,7 +477,13 @@ class MainActivity : AppCompatActivity() {
     private fun showOverlay(content: View, tabId: Int, focus: View? = null) {
         ui.removeCallbacks(hideHudRunnable)
         overlay.removeAllViews()
-        overlay.addView(content)
+        // Küçük/yatay telefon ekranında panel sığmazsa alttaki düğmeler (Kaydet vb.) kaybolmasın: kaydırılabilir
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            isVerticalScrollBarEnabled = false
+            addView(content, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+        overlay.addView(scroll, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         overlay.visibility = View.VISIBLE
         // Panel açıkken alttaki canlı TV paneli gizlenir (arkadan yazı karışmasın)
         topHud.visibility = View.GONE
@@ -499,11 +530,13 @@ class MainActivity : AppCompatActivity() {
         panel.add(name, topDp = 6)
 
         var onSave: () -> Unit = {}
+        var lastInput: EditText? = null
         when (tab) {
             0 -> {
                 val url = UiKit.input(this, "http://example.com/playlist.m3u", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
                 panel.add(UiKit.label(this, "M3U / M3U8 / JSON URL", 15f, alpha = .85f), topDp = 14)
                 panel.add(url, topDp = 6)
+                lastInput = url
                 onSave = {
                     val u = url.text.toString().trim()
                     if (u.isEmpty()) toast("Liste adresini girin") else {
@@ -522,6 +555,7 @@ class MainActivity : AppCompatActivity() {
                 row.add(user, weight = 1f)
                 row.add(pass, weight = 1f, startDp = 10)
                 panel.add(row, topDp = 10)
+                lastInput = pass
                 onSave = {
                     val h = host.text.toString().trim(); val u = user.text.toString().trim(); val p = pass.text.toString().trim()
                     if (h.isEmpty() || u.isEmpty() || p.isEmpty()) toast("Sunucu, kullanıcı adı ve şifreyi girin") else {
@@ -560,6 +594,15 @@ class MainActivity : AppCompatActivity() {
                 setOnClickListener { pickPlaylist.launch(arrayOf("*/*")) }
             }
             panel.add(drop, topDp = 16, heightDp = if (tab == 2) 120 else 54)
+        }
+
+        // Klavyedeki "Bitti/Git" tuşu da kaydeder (düğme klavyenin altında kalsa bile)
+        lastInput?.apply {
+            imeOptions = EditorInfo.IME_ACTION_DONE
+            setOnEditorActionListener { _, id, ev ->
+                val enter = ev?.keyCode == KeyEvent.KEYCODE_ENTER && ev.action == KeyEvent.ACTION_DOWN
+                if (id == EditorInfo.IME_ACTION_DONE || id == EditorInfo.IME_ACTION_GO || enter) { hideKeyboard(this); onSave(); true } else false
+            }
         }
 
         val buttons = UiKit.hbox(this)
@@ -642,7 +685,7 @@ class MainActivity : AppCompatActivity() {
                 it.add(UiKit.label(this, "Boyut: ${"%.1f".format(f.length() / 1_048_576.0)} MB  •  ${fmt.format(Date(f.lastModified()))}", 13f, alpha = .8f), topDp = 4)
                 val actions = UiKit.hbox(this)
                 actions.add(UiKit.pill(this, "İzle", R.drawable.ic_play) {
-                    closeOverlay(); playChannel(ChannelItem(f.nameWithoutExtension, Uri.fromFile(f).toString(), "Kayıt"), remember = false)
+                    closeOverlay(); playChannel(ChannelItem(f.nameWithoutExtension, Uri.fromFile(f).toString(), "Kayıt"), remember = false); hideHud()
                 })
                 actions.add(UiKit.pill(this, "Sil", R.drawable.ic_delete) { f.delete(); toast("Kayıt silindi"); showRecordingsPanel() }, startDp = 8)
                 it.add(actions, topDp = 14)
@@ -847,7 +890,7 @@ class MainActivity : AppCompatActivity() {
             val row = UiKit.hbox(this).apply {
                 setBackgroundResource(R.drawable.bg_card_panel); setPadding(dp(10), dp(8), dp(14), dp(8))
                 isFocusable = true; isClickable = true
-                setOnClickListener { closeOverlay(); playChannel(ch) }
+                setOnClickListener { closeOverlay(); playChannel(ch); hideHud() }
             }
             val logoBox = FrameLayout(this).apply { setBackgroundColor(Color.parseColor("#33000000")) }
             val iv = ImageView(this).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
@@ -1040,6 +1083,10 @@ class MainActivity : AppCompatActivity() {
         contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
             if (it.moveToFirst()) it.getString(0) else null
         }
+
+    private fun hideKeyboard(v: View) {
+        (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(v.windowToken, 0)
+    }
 
     private fun toast(msg: String, long: Boolean = false) {
         Toast.makeText(this, msg, if (long) Toast.LENGTH_LONG else Toast.LENGTH_SHORT).show()

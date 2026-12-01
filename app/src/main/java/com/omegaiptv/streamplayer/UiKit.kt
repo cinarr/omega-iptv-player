@@ -94,8 +94,9 @@ object UiKit {
     fun panel(ctx: Context, widthDp: Int, heightDp: Int = 0): LinearLayout = vbox(ctx, ctx.dp(28)).apply {
         setBackgroundResource(R.drawable.bg_overlay_panel)
         layoutParams = FrameLayout.LayoutParams(
-            ctx.dp(widthDp),
-            if (heightDp > 0) ctx.dp(heightDp) else ViewGroup.LayoutParams.WRAP_CONTENT,
+            // Telefon ekranından büyükse ekrana sığacak kadar küçült
+            minOf(ctx.dp(widthDp), ctx.resources.displayMetrics.widthPixels - ctx.dp(16)),
+            if (heightDp > 0) minOf(ctx.dp(heightDp), ctx.resources.displayMetrics.heightPixels - ctx.dp(16)) else ViewGroup.LayoutParams.WRAP_CONTENT,
             Gravity.CENTER
         )
     }
